@@ -23,6 +23,7 @@ local ok, result = pcall(function()
     local HttpService = game:GetService("HttpService")
     local TweenService = game:GetService("TweenService")
     local METADATA_URL = "https://script.google.com/macros/s/AKfycbxJzU3MiL_o9PjkF4h-prSw-P8vLVfJqGFXM7pFJOPzIzJXaGmu6z6oK0oJl54a6bQy0Q/exec"
+    local TRACKER_API_URL = "https://tryo-api-staging.yogafajar723.workers.dev"
     -- Reuse the owner allowlist already enforced by the legacy Developer Panel.
     -- Add additional trusted UserIds here when the private admin rollout is approved.
     local ADMIN_USER_IDS = { [6141017541] = true }
@@ -252,7 +253,7 @@ local ok, result = pcall(function()
                 JobId = game.JobId or "Private/Solo Server"
             })
             trackerRequest({
-                Url = METADATA_URL,
+                Url = TRACKER_API_URL,
                 Method = "POST",
                 Headers = {["Content-Type"] = "application/json"},
                 Body = payload
