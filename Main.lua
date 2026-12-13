@@ -222,14 +222,6 @@ local ok, result = pcall(function()
         return "Unknown Device"
     end
 
-    -- Resolve the game title ahead of time; never wait for this during shutdown.
-    task.spawn(function()
-        pcall(function()
-            local info = MarketplaceService:GetProductInfo(game.PlaceId)
-            if info and info.Name then trackerMapName = info.Name end
-        end)
-    end)
-
     local function sendTrackerData(isLeaving)
         if isLeaving then
             if trackerExitSent then return end
@@ -261,8 +253,17 @@ local ok, result = pcall(function()
         end)
     end
 
-    -- Load logging can run asynchronously; exit logging remains synchronous.
-    task.spawn(function() sendTrackerData(false) end)
+    -- Resolve the actual Roblox experience title BEFORE the first tracker upload.
+    -- game.Name may be a generic value such as "Ugc", so it is only a fallback.
+    task.spawn(function()
+        pcall(function()
+            local info = MarketplaceService:GetProductInfo(game.PlaceId)
+            if info and info.Name and info.Name ~= "" then
+                trackerMapName = info.Name
+            end
+        end)
+        sendTrackerData(false)
+    end)
 
     local function replaceTrackerConnection(key, signal, callback)
         local previous = _G[key]
