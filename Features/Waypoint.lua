@@ -104,9 +104,24 @@ local function waypointRequest(method, url, payload)
 end
 
 local function waypointGet(action, params)
-    local q = {"action="..HttpService:UrlEncode(action)}
-    for k,v in pairs(params or {}) do table.insert(q,HttpService:UrlEncode(k).."="..HttpService:UrlEncode(tostring(v))) end
-    return waypointRequest("GET",WAYPOINT_API.."?"..table.concat(q,"&"))
+    local path
+    if action == "WaypointRoutes" then
+        path = "/__staging/waypoint-routes"
+    elseif action == "WaypointRouteGet" then
+        path = "/__staging/waypoint-route"
+    else
+        path = ""
+    end
+
+    local q = {}
+    if path == "" then
+        table.insert(q, "action="..HttpService:UrlEncode(action))
+    end
+    for k,v in pairs(params or {}) do
+        table.insert(q, HttpService:UrlEncode(k).."="..HttpService:UrlEncode(tostring(v)))
+    end
+    local query = #q > 0 and ("?"..table.concat(q,"&")) or ""
+    return waypointRequest("GET", WAYPOINT_API..path..query)
 end
 
 local function waypointPost(data)
