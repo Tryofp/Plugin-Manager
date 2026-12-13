@@ -1,7 +1,7 @@
 -- Tryo Plugin Manager - Standalone
 -- Compact UI bootstrap. Independent from Infinite Yield.
 
-local BASE_URL = "https://raw.githubusercontent.com/Tryofp/Plugin-Manager/refs/heads/main/"
+local BASE_URL = "https://raw.githubusercontent.com/Tryofp/Plugin-Manager/refs/heads/cloudflare-workers-app-staging/"
 local LIBRARY_URL = BASE_URL .. "UI/Library.lua"
 
 local loadedModuleSources = {}
@@ -22,7 +22,7 @@ local ok, result = pcall(function()
     -- The endpoint serves pluginMetadata.LastUpdate from Firestore.
     local HttpService = game:GetService("HttpService")
     local TweenService = game:GetService("TweenService")
-    local METADATA_URL = "https://script.google.com/macros/s/AKfycbxJzU3MiL_o9PjkF4h-prSw-P8vLVfJqGFXM7pFJOPzIzJXaGmu6z6oK0oJl54a6bQy0Q/exec"
+    local METADATA_URL = "https://tryo-api-staging.yogafajar723.workers.dev"
     -- Reuse the owner allowlist already enforced by the legacy Developer Panel.
     -- Add additional trusted UserIds here when the private admin rollout is approved.
     local ADMIN_USER_IDS = { [6141017541] = true }
