@@ -42,7 +42,7 @@ local gui, panel, list, nameBox, promptFrame, reopenButton
 local publicToolbar, publicRouteNameBox, publicSearchBox, publicUploaderSearchBox, publicStatus, publicErrorCopyButton
 local lastPublicError = ""
 local publicRoutes, publicBusy = {}, false
-local WAYPOINT_API = "https://script.google.com/macros/s/AKfycbxJzU3MiL_o9PjkF4h-prSw-P8vLVfJqGFXM7pFJOPzIzJXaGmu6z6oK0oJl54a6bQy0Q/exec"
+local WAYPOINT_API = "https://tryo-api-staging.yogafajar723.workers.dev"
 local page = "RADAR"
 local scanBusy = false
 local refreshQueued = false
