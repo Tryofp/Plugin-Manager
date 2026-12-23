@@ -342,12 +342,12 @@ local ok, result = pcall(function()
         local url = METADATA_URL .. "?action=LastUpdate&_=" .. tostring(DateTime.now().UnixTimestampMillis)
         local requestOk, response = pcall(function() return game:HttpGet(url) end)
         if not requestOk or type(response) ~= "string" or response == "" then
-            return formatLastUpdate(RELEASES[1].Date)
+            return formatLastUpdate(RELEASES[1].Date .. " 00:00")
         end
 
         local decodeOk, decoded = pcall(function() return HttpService:JSONDecode(response) end)
         if not decodeOk or type(decoded) ~= "table" then
-            return formatLastUpdate(RELEASES[1].Date)
+            return formatLastUpdate(RELEASES[1].Date .. " 00:00")
         end
 
         local raw = decoded.LastUpdate or decoded.lastUpdate or decoded.last_update or decoded.value
