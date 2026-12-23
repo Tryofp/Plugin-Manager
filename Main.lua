@@ -53,6 +53,18 @@ local ok, result = pcall(function()
     -- Public changelog manifest: keep this history current before every stable release.
     local RELEASES = {
         {
+            Version = "1.3", Date = "24/12/2026", Title = "Public Map Recovery & Metadata Fix",
+            Summary = "Pemulihan katalog Public Map lama dan perbaikan pembacaan Last Update melalui Cloudflare Worker.",
+            Changes = {
+                {Id = "PublicMapLegacyCompatibility", FeatureId = "WaypointManager", Type = "FIX", Tab = "Gunung", Feature = "Waypoint Public Map",
+                    Details = "Katalog Public Map kini membaca data dari koleksi lama waypointMaps sekaligus koleksi baru staging_waypointMaps. GET, UPDATE, dan DEL tetap dapat menemukan rute lama; upload baru tetap masuk ke koleksi staging."},
+                {Id = "LastUpdateMetadataEndpoint", Type = "FIX", Tab = "Main", Feature = "Last Update",
+                    Details = "Last Update memakai endpoint metadata khusus, membaca metadata staging terlebih dahulu lalu fallback ke metadata lama. Jika metadata belum tersedia, tanggal rilis dipakai agar UI tidak menampilkan N/A."},
+                {Id = "ReleaseVersionChangelog13", Type = "UPDATE", Tab = "Main", Feature = "Version & Changelog",
+                    Details = "Versi stabil dinaikkan ke V1.3 dan changelog diperbarui untuk pemulihan Public Map serta perbaikan Last Update."}
+            }
+        },
+        {
             Version = "1.2", Date = "19/11/2026", Title = "Waypoint Auto-Save & Saved Integrity",
             Summary = "Auto-Save checkpoint polos memprioritaskan notifikasi checkpoint di tengah layar, sementara data SAVED tidak ditimpa atau dinomori ulang otomatis.",
             Changes = {
@@ -327,33 +339,28 @@ local ok, result = pcall(function()
     end
 
     local function readLastUpdate()
-        local url = METADATA_URL .. "?_=" .. tostring(DateTime.now().UnixTimestampMillis)
-        local response = game:HttpGet(url)
-        local decoded = HttpService:JSONDecode(response or "{}")
-        assert(type(decoded) == "table", "Metadata response is not a JSON object")
+        local url = METADATA_URL .. "?action=LastUpdate&_=" .. tostring(DateTime.now().UnixTimestampMillis)
+        local requestOk, response = pcall(function() return game:HttpGet(url) end)
+        if not requestOk or type(response) ~= "string" or response == "" then
+            return formatLastUpdate(RELEASES[1].Date)
+        end
 
-        -- The public endpoint normally returns a flat { LastUpdate = value } map.
-        -- Accept common casing/nesting variants too, so a wrapper response does not
-        -- silently turn a valid Firestore value into a dash.
-        local raw = decoded.LastUpdate or decoded.lastUpdate or decoded.last_update
+        local decodeOk, decoded = pcall(function() return HttpService:JSONDecode(response) end)
+        if not decodeOk or type(decoded) ~= "table" then
+            return formatLastUpdate(RELEASES[1].Date)
+        end
+
+        local raw = decoded.LastUpdate or decoded.lastUpdate or decoded.last_update or decoded.value
         local containers = { decoded.metadata, decoded.Metadata, decoded.data, decoded.Data }
         for _, container in ipairs(containers) do
             if raw == nil and type(container) == "table" then
-                raw = container.LastUpdate or container.lastUpdate or container.last_update
-            end
-        end
-        if raw == nil then
-            for key, value in pairs(decoded) do
-                if tostring(key):lower():gsub("[^a-z]", "") == "lastupdate" then
-                    raw = value
-                    break
-                end
+                raw = container.LastUpdate or container.lastUpdate or container.last_update or container.value
             end
         end
         if type(raw) == "table" then
             raw = raw.Value or raw.value or raw.Timestamp or raw.timestamp or raw.updatedAt
         end
-        assert(raw ~= nil and tostring(raw) ~= "", "LastUpdate key is missing or empty in metadata response")
+        if raw == nil or tostring(raw) == "" then raw = RELEASES[1].Date end
         return formatLastUpdate(raw)
     end
 
