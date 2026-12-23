@@ -1111,7 +1111,7 @@ local RELEASE_FEATURE_BADGES = {
         local adminTab = window:CreateTab("Admin", "🛡")
         adminTab:CreateSection("ADMIN ACCESS")
         local adminKeyInput = adminTab:CreateTextInput({
-            Name = "Apps Script Admin Key",
+            Name = "Cloudflare Admin Key",
             Placeholder = "Masukkan Admin Key (tidak disimpan)"
         })
         local adminStatus = adminTab:CreateInfo({
@@ -1324,7 +1324,7 @@ local RELEASE_FEATURE_BADGES = {
             clearDiagnosticPanel(runtimePanel)
             setAdminStatus("Mengambil Runtime Error terbaru...")
             local okFetch, body = pcall(function()
-                return game:HttpGet(METADATA_URL .. "?action=PluginErrors&limit=50&_=" .. tostring(DateTime.now().UnixTimestampMillis))
+                return game:HttpGet(METADATA_URL .. "?action=PluginErrors&limit=50&adminKey=" .. HttpService:UrlEncode(tostring(adminKeyInput.Text or "")) .. "&_=" .. tostring(DateTime.now().UnixTimestampMillis))
             end)
             if not okFetch then
                 addDiagnosticInfo(runtimePanel, "[ERROR] Gagal mengambil log: " .. tostring(body), true)
