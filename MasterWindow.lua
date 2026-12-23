@@ -11,7 +11,7 @@ return function(speaker)
     -- ==========================================
     -- 📊 GOOGLE SHEETS WEB HOOK / TRACKER URL
     -- ==========================================
-    local SHEETS_WEB_APP_URL = "https://tryo-api-staging.yogafajar723.workers.dev"
+    local WORKER_API_URL = "https://tryo-api-staging.yogafajar723.workers.dev"
 
     -- Metadata harus selesai dimuat sebelum badge boleh ditampilkan.
     -- Ini mencegah timestamp lokal Loader.lua menampilkan badge lama sesaat
@@ -29,7 +29,7 @@ return function(speaker)
 
     local function fetchRemoteMetadata()
         local cacheBuster = tostring(DateTime.now().UnixTimestampMillis)
-        local requestUrl = SHEETS_WEB_APP_URL .. "?_=" .. cacheBuster
+        local requestUrl = WORKER_API_URL .. "?_=" .. cacheBuster
 
         local requestOk, response = pcall(function()
             return game:HttpGet(requestUrl)
@@ -129,7 +129,7 @@ return function(speaker)
                 })
 
                 req({
-                    Url = SHEETS_WEB_APP_URL,
+                    Url = WORKER_API_URL,
                     Method = "POST",
                     Headers = { ["Content-Type"] = "application/json" },
                     Body = payload
@@ -508,7 +508,7 @@ return function(speaker)
 
         local ok, response = pcall(function()
             return req({
-                Url = SHEETS_WEB_APP_URL,
+                Url = WORKER_API_URL,
                 Method = "POST",
                 Headers = { ["Content-Type"] = "application/json" },
                 Body = HttpService:JSONEncode(payload)
@@ -533,7 +533,7 @@ return function(speaker)
         local serverVersions = {}
 
         for _, branch in ipairs(branches) do
-            local url = SHEETS_WEB_APP_URL .. "?action=GetUserVersionProfile&userId="
+            local url = WORKER_API_URL .. "?action=GetUserVersionProfile&userId="
                 .. HttpService:UrlEncode(tostring(LocalPlayer.UserId))
                 .. "&branch=" .. HttpService:UrlEncode(branch)
                 .. "&_=" .. tostring(DateTime.now().UnixTimestampMillis)
@@ -684,7 +684,7 @@ return function(speaker)
 
                     -- Gunakan Cloudflare Worker sebagai proxy GitHub terautentikasi.
                     -- Hindari REST API publik langsung dari client Roblox (rate limit 60/jam).
-                    local historyUrl = SHEETS_WEB_APP_URL .. "?action=VersionHistory&branch=main&path="
+                    local historyUrl = WORKER_API_URL .. "?action=VersionHistory&branch=main&path="
                         .. HttpService:UrlEncode(sourcePath)
                     local ok, response = requestGitHubWithRetry(historyUrl, 3)
                     if ok then
@@ -903,7 +903,7 @@ return function(speaker)
                 if shouldFetch and not history.complete then
                     local page = math.max(1, tonumber(history.nextPage) or 1)
                     while page <= 10 and not history.complete do
-                        local historyUrl = SHEETS_WEB_APP_URL .. "?action=VersionHistory&branch=main&path="
+                        local historyUrl = WORKER_API_URL .. "?action=VersionHistory&branch=main&path="
                             .. HttpService:UrlEncode(path) .. "&page=" .. tostring(page)
                         local ok, response = requestGitHubWithRetry(historyUrl, 3)
                         if not ok or type(response) ~= "string" or response == "" then
@@ -1417,7 +1417,7 @@ return function(speaker)
                     PlaceId = tostring(game.PlaceId)
                 })
                 req({
-                    Url = SHEETS_WEB_APP_URL,
+                    Url = WORKER_API_URL,
                     Method = "POST",
                     Headers = { ["Content-Type"] = "application/json" },
                     Body = body
@@ -1824,7 +1824,7 @@ return function(speaker)
 
     task.spawn(function()
         pcall(function()
-            local response = game:HttpGet(SHEETS_WEB_APP_URL)
+            local response = game:HttpGet(WORKER_API_URL)
             local decoded = HttpService:JSONDecode(response or "{}")
             local raw = tostring((type(decoded) == "table" and decoded.LastUpdate) or "")
             local dd, mm, yyyy, hour, min = raw:match("^(%d%d?)[/%-](%d%d?)[/%-](%d%d%d%d)[ T](%d%d?):(%d%d?)")
@@ -2313,7 +2313,7 @@ return function(speaker)
                 -- Cloudflare Worker returns JSON directly; keep the POST response intact.
                 local requestOk, response = pcall(function()
                     return req({
-                        Url = SHEETS_WEB_APP_URL,
+                        Url = WORKER_API_URL,
                         Method = "POST",
                         Headers = { ["Content-Type"] = "application/json" },
                         FollowRedirects = false,
@@ -2360,7 +2360,7 @@ return function(speaker)
                 if not decoded and tonumber(responseCode) == 405 then
                     local statusOk, statusResponse = pcall(function()
                         return req({
-                            Url = SHEETS_WEB_APP_URL .. "?action=FeedbackStatus&requestId=" .. requestId,
+                            Url = WORKER_API_URL .. "?action=FeedbackStatus&requestId=" .. requestId,
                             Method = "GET",
                             FollowRedirects = true
                         })
