@@ -18,12 +18,11 @@ local ok, result = pcall(function()
     local TryoUI = fetchModule(LIBRARY_URL, "TryoUI/Library.lua")
     assert(type(TryoUI) == "table" and type(TryoUI.new) == "function", "Invalid Tryo UI Library")
 
-    -- Read the shared LastUpdate metadata from the production Apps Script endpoint.
+    -- Read shared LastUpdate metadata from the Cloudflare Worker endpoint.
     -- The endpoint serves pluginMetadata.LastUpdate from Firestore.
     local HttpService = game:GetService("HttpService")
     local TweenService = game:GetService("TweenService")
-    local METADATA_URL = "https://script.google.com/macros/s/AKfycbxJzU3MiL_o9PjkF4h-prSw-P8vLVfJqGFXM7pFJOPzIzJXaGmu6z6oK0oJl54a6bQy0Q/exec"
-    local TRACKER_API_URL = "https://tryo-api-staging.yogafajar723.workers.dev"
+    local METADATA_URL = "https://tryo-api-staging.yogafajar723.workers.dev"
     -- Reuse the owner allowlist already enforced by the legacy Developer Panel.
     -- Add additional trusted UserIds here when the private admin rollout is approved.
     local ADMIN_USER_IDS = { [6141017541] = true }
@@ -222,6 +221,14 @@ local ok, result = pcall(function()
         return "Unknown Device"
     end
 
+    -- Resolve the game title ahead of time; never wait for this during shutdown.
+    task.spawn(function()
+        pcall(function()
+            local info = MarketplaceService:GetProductInfo(game.PlaceId)
+            if info and info.Name then trackerMapName = info.Name end
+        end)
+    end)
+
     local function sendTrackerData(isLeaving)
         if isLeaving then
             if trackerExitSent then return end
@@ -245,7 +252,7 @@ local ok, result = pcall(function()
                 JobId = game.JobId or "Private/Solo Server"
             })
             trackerRequest({
-                Url = TRACKER_API_URL,
+                Url = METADATA_URL,
                 Method = "POST",
                 Headers = {["Content-Type"] = "application/json"},
                 Body = payload
@@ -253,17 +260,8 @@ local ok, result = pcall(function()
         end)
     end
 
-    -- Resolve the actual Roblox experience title BEFORE the first tracker upload.
-    -- game.Name may be a generic value such as "Ugc", so it is only a fallback.
-    task.spawn(function()
-        pcall(function()
-            local info = MarketplaceService:GetProductInfo(game.PlaceId)
-            if info and info.Name and info.Name ~= "" then
-                trackerMapName = info.Name
-            end
-        end)
-        sendTrackerData(false)
-    end)
+    -- Load logging can run asynchronously; exit logging remains synchronous.
+    task.spawn(function() sendTrackerData(false) end)
 
     local function replaceTrackerConnection(key, signal, callback)
         local previous = _G[key]
@@ -1113,7 +1111,7 @@ local RELEASE_FEATURE_BADGES = {
         local adminTab = window:CreateTab("Admin", "🛡")
         adminTab:CreateSection("ADMIN ACCESS")
         local adminKeyInput = adminTab:CreateTextInput({
-            Name = "Apps Script Admin Key",
+            Name = "Cloudflare Admin Key",
             Placeholder = "Masukkan Admin Key (tidak disimpan)"
         })
         local adminStatus = adminTab:CreateInfo({
@@ -1325,14 +1323,16 @@ local RELEASE_FEATURE_BADGES = {
         local function loadRuntimeErrors()
             clearDiagnosticPanel(runtimePanel)
             setAdminStatus("Mengambil Runtime Error terbaru...")
-            local okFetch, body = pcall(function()
-                return game:HttpGet(METADATA_URL .. "?action=PluginErrors&limit=50&_=" .. tostring(DateTime.now().UnixTimestampMillis))
-            end)
+            local okFetch, response = postAdmin({
+                Type = "DashboardRuntimeErrors",
+                Limit = 50
+            })
             if not okFetch then
-                addDiagnosticInfo(runtimePanel, "[ERROR] Gagal mengambil log: " .. tostring(body), true)
+                addDiagnosticInfo(runtimePanel, "[ERROR] Gagal mengambil log: " .. tostring(response), true)
                 setAdminStatus("Runtime Error gagal dimuat.", true)
                 return
             end
+            local body = type(response) == "table" and (response.Body or response.body or response.ResponseBody) or ""
             local decoded
             local okDecode = pcall(function() decoded = HttpService:JSONDecode(body) end)
             if not okDecode or type(decoded) ~= "table" or decoded.status ~= "success" or type(decoded.records) ~= "table" then
