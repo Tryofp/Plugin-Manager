@@ -74,7 +74,7 @@ local function waypointRequest(method, url, payload)
     local headers = response.Headers or response.headers or {}
     local location = headers.Location or headers.location or headers.LOCATION
 
-    -- Google Apps Script may redirect POST responses to googleusercontent.
+    -- The Cloudflare Worker returns JSON directly without a ContentService redirect.
     -- Fetch the redirect target explicitly with GET so the executor does not
     -- replay or rewrite the original POST method and produce HTTP 405.
     if code == 301 or code == 302 or code == 303 or code == 307 or code == 308 then
@@ -104,24 +104,9 @@ local function waypointRequest(method, url, payload)
 end
 
 local function waypointGet(action, params)
-    local path
-    if action == "WaypointRoutes" then
-        path = "/__staging/waypoint-routes"
-    elseif action == "WaypointRouteGet" then
-        path = "/__staging/waypoint-route"
-    else
-        path = ""
-    end
-
-    local q = {}
-    if path == "" then
-        table.insert(q, "action="..HttpService:UrlEncode(action))
-    end
-    for k,v in pairs(params or {}) do
-        table.insert(q, HttpService:UrlEncode(k).."="..HttpService:UrlEncode(tostring(v)))
-    end
-    local query = #q > 0 and ("?"..table.concat(q,"&")) or ""
-    return waypointRequest("GET", WAYPOINT_API..path..query)
+    local q = {"action="..HttpService:UrlEncode(action)}
+    for k,v in pairs(params or {}) do table.insert(q,HttpService:UrlEncode(k).."="..HttpService:UrlEncode(tostring(v))) end
+    return waypointRequest("GET",WAYPOINT_API.."?"..table.concat(q,"&"))
 end
 
 local function waypointPost(data)
@@ -267,8 +252,7 @@ local function uploadPublicRoute()
 
             -- Check the global catalogue before POST. A PlaceId can only have
             -- one public map, regardless of who uploaded it or how many CP it has.
-            -- This also avoids a needless POST/Google redirect (which some
-            -- executors incorrectly surface as HTTP 405) on repeated uploads.
+            -- This also avoids an unnecessary POST when the map already exists on repeated uploads.
             local existingCheck=waypointGet("WaypointRoutes",{limit=100,policy="collaborative-map-v2"})
             if existingCheck and type(existingCheck.routes)=="table" then
                 for _,route in ipairs(existingCheck.routes) do
@@ -291,8 +275,7 @@ local function uploadPublicRoute()
             local isDuplicateError=string.find(normalizedUploadError,
                 "mapdengannamayangsamadidatabase",1,true)~=nil
             if not uploaded and not isDuplicateError then
-                -- Google Apps Script may commit the POST, then return a redirect
-                -- response that some executors incorrectly surface as HTTP 405.
+                -- The Worker returns the write result directly; verify state only when the response is ambiguous.
                 -- Only verify a possible committed upload when the server did
                 -- not explicitly reject it as a duplicate.
                 local check=waypointGet("WaypointRoutes",{limit=100,policy="collaborative-map-v2"})
@@ -487,7 +470,7 @@ local function removePublicRoute(route)
     task.spawn(function()
         local result,err=waypointPost({Method="DELETE",PlaceId=route.PlaceId or game.PlaceId,RouteId=route.RouteId,UploaderId=tostring(LocalPlayer.UserId)})
         if not result then
-            -- Confirm whether DELETE committed despite a broken Apps Script redirect.
+            -- Confirm whether DELETE committed despite a ambiguous HTTP response.
             local check=waypointGet("WaypointRoutes",{limit=100,policy="collaborative-map-v2"})
             if check and type(check.routes)=="table" then
                 local stillExists=false
