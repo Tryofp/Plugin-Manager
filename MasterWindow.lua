@@ -11,7 +11,7 @@ return function(speaker)
     -- ==========================================
     -- 📊 GOOGLE SHEETS WEB HOOK / TRACKER URL
     -- ==========================================
-    local SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxJzU3MiL_o9PjkF4h-prSw-P8vLVfJqGFXM7pFJOPzIzJXaGmu6z6oK0oJl54a6bQy0Q/exec"
+    local SHEETS_WEB_APP_URL = "https://tryo-api-staging.yogafajar723.workers.dev"
 
     -- Metadata harus selesai dimuat sebelum badge boleh ditampilkan.
     -- Ini mencegah timestamp lokal Loader.lua menampilkan badge lama sesaat
@@ -673,7 +673,7 @@ return function(speaker)
                 return a < b
             end)
             -- Scan beberapa source secara paralel agar badge tidak menunggu
-            -- antrean panjang. Batasi worker agar Apps Script/GitHub tidak dibanjiri.
+            -- antrean panjang. Batasi worker agar Cloudflare Worker/GitHub tidak dibanjiri.
             local nextPath = 0
             local changed = false
             local function scanWorker()
@@ -682,7 +682,7 @@ return function(speaker)
                     local sourcePath = paths[nextPath]
                     if not sourcePath then break end
 
-                    -- Gunakan Apps Script sebagai proxy GitHub terautentikasi.
+                    -- Gunakan Cloudflare Worker sebagai proxy GitHub terautentikasi.
                     -- Hindari REST API publik langsung dari client Roblox (rate limit 60/jam).
                     local historyUrl = SHEETS_WEB_APP_URL .. "?action=VersionHistory&branch=main&path="
                         .. HttpService:UrlEncode(sourcePath)
@@ -2310,8 +2310,7 @@ return function(speaker)
                     PlaceName = tostring(game.Name or "Unknown Game")
                 })
 
-                -- Apps Script ContentService responds through a 302 redirect.
-                -- Keep the POST intact, then fetch the redirected JSON URL with GET.
+                -- Cloudflare Worker returns JSON directly; keep the POST response intact.
                 local requestOk, response = pcall(function()
                     return req({
                         Url = SHEETS_WEB_APP_URL,
@@ -2357,8 +2356,7 @@ return function(speaker)
                     if decodeOk and type(result) == "table" then decoded = result end
                 end
 
-                -- Some executors turn the Apps Script ContentService POST redirect into HTTP 405
-                -- even though doPost has already saved the feedback. Confirm via a read-only GET.
+                -- Fallback confirmation for executors that report HTTP 405 after the feedback POST.
                 if not decoded and tonumber(responseCode) == 405 then
                     local statusOk, statusResponse = pcall(function()
                         return req({
