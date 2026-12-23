@@ -1,5 +1,12 @@
 # Changelog — Tryo Standalone Script Hub
 
+## V1.3 — 24/12/2026
+### Public Map Recovery & Last Update Fix
+- **FIX — Public Map lama kembali terbaca:** katalog kini menggabungkan data dari waypointMaps (koleksi lama) dan staging_waypointMaps (koleksi baru), sehingga rute publik yang sudah ada tidak hilang setelah perpindahan endpoint.
+- **FIX — GET, UPDATE, dan DEL rute lama:** detail rute dan operasi kolaboratif dapat menemukan dokumen pada koleksi asalnya. Upload baru tetap diarahkan ke koleksi staging.
+- **FIX — Last Update:** Plugin Manager menggunakan endpoint metadata khusus yang membaca nilai staging lalu fallback ke metadata lama. Jika nilai metadata belum tersedia, tanggal rilis digunakan agar UI tidak menampilkan N/A.
+- **UPDATE — Versi stabil:** versi aplikasi dinaikkan ke V1.3.
+
 ## V1.2 — 19/11/2026
 ### Waypoint Auto-Save & Saved Integrity
 - **FIX — Deteksi teks checkpoint tengah layar:** untuk checkpoint polos tanpa nomor atau BillboardGui, Auto-Save memprioritaskan teks CHECKPOINT N yang terlihat dan paling dekat dengan tengah layar. Nomor Radar menjadi fallback jika notifikasi tidak tersedia.
