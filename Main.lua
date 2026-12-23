@@ -18,7 +18,7 @@ local ok, result = pcall(function()
     local TryoUI = fetchModule(LIBRARY_URL, "TryoUI/Library.lua")
     assert(type(TryoUI) == "table" and type(TryoUI.new) == "function", "Invalid Tryo UI Library")
 
-    -- Read the shared LastUpdate metadata from the production Apps Script endpoint.
+    -- Read shared LastUpdate metadata from the Cloudflare Worker endpoint.
     -- The endpoint serves pluginMetadata.LastUpdate from Firestore.
     local HttpService = game:GetService("HttpService")
     local TweenService = game:GetService("TweenService")
@@ -1323,14 +1323,16 @@ local RELEASE_FEATURE_BADGES = {
         local function loadRuntimeErrors()
             clearDiagnosticPanel(runtimePanel)
             setAdminStatus("Mengambil Runtime Error terbaru...")
-            local okFetch, body = pcall(function()
-                return game:HttpGet(METADATA_URL .. "?action=PluginErrors&limit=50&adminKey=" .. HttpService:UrlEncode(tostring(adminKeyInput.Text or "")) .. "&_=" .. tostring(DateTime.now().UnixTimestampMillis))
-            end)
+            local okFetch, response = postAdmin({
+                Type = "DashboardRuntimeErrors",
+                Limit = 50
+            })
             if not okFetch then
-                addDiagnosticInfo(runtimePanel, "[ERROR] Gagal mengambil log: " .. tostring(body), true)
+                addDiagnosticInfo(runtimePanel, "[ERROR] Gagal mengambil log: " .. tostring(response), true)
                 setAdminStatus("Runtime Error gagal dimuat.", true)
                 return
             end
+            local body = type(response) == "table" and (response.Body or response.body or response.ResponseBody) or ""
             local decoded
             local okDecode = pcall(function() decoded = HttpService:JSONDecode(body) end)
             if not okDecode or type(decoded) ~= "table" or decoded.status ~= "success" or type(decoded.records) ~= "table" then
