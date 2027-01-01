@@ -53,6 +53,18 @@ local ok, result = pcall(function()
     -- Public changelog manifest: keep this history current before every stable release.
     local RELEASES = {
         {
+            Version = "1.6", Date = "02/01/2027", Title = "GerbangLangit CP Precision & Mobile Explorer",
+            Summary = "Waypoint Radar mengunci posisi trigger CP GerbangLangit yang sebenarnya, dan Mobile Inspector mendapatkan Explorer Workspace bertingkat dengan Highlight.",
+            Changes = {
+                {Id = "WaypointGerbangLangitTouchTarget", FeatureId = "WaypointManager", Type = "FIX", Tab = "Gunung", Feature = "Waypoint Radar",
+                    Details = "Untuk Workspace.GerbangLangit.CP<number>, Radar memprioritaskan BasePart di dalam model CP yang memiliki TouchInterest/TouchTransmitter. Posisi TELE dan listener Auto-Save diarahkan ke part trigger, bukan NPC maskot atau part model yang tidak terkait."},
+                {Id = "MobileInspectorWorkspaceExplorer", FeatureId = "Tools", Type = "UPDATE", Tab = "Tools", Feature = "Mobile Inspector",
+                    Details = "Mobile Inspector kini memiliki Explorer Workspace bertingkat dengan expand/collapse, pencarian nama, pemilihan objek dari tree atau tap layar, Highlight pada objek terpilih, informasi class/children, copy full path, dan export JSON."},
+                {Id = "ReleaseVersionChangelog16", Type = "UPDATE", Tab = "Main", Feature = "Version & Changelog",
+                    Details = "Versi stabil dinaikkan ke V1.6 dan changelog diperbarui untuk presisi checkpoint GerbangLangit serta Explorer Mobile Inspector."}
+            }
+        },
+        {
             Version = "1.5", Date = "02/01/2027", Title = "Pos Spawn Checkpoint Radar Support",
             Summary = "Radar Waypoint kini mengenali checkpoint berbasis SpawnLocation bernama SpawnPos<number> di dalam folder Workspace.Pos.",
             Changes = {
