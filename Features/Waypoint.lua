@@ -666,6 +666,23 @@ local function parseCheckpoint(object)
         end
     end
 
+    -- Pos-folder spawn checkpoints: Workspace.Pos.SpawnPos<number>.
+    -- These are SpawnLocation instances and may not contain touch/prompt children.
+    -- Restrict matching to direct children of the exact Pos folder to avoid
+    -- treating ordinary player spawn points elsewhere in Workspace as checkpoints.
+    if object:IsA("SpawnLocation") then
+        local posFolder = object.Parent
+        local spawnNumber = posFolder and string.lower(posFolder.Name) == "pos"
+            and string.match(string.lower(object.Name), "^spawnpos(%d+)$")
+        if spawnNumber and posFolder.Parent == Workspace then
+            local number = tonumber(spawnNumber)
+            if number and number >= 1 and number <= 500 then
+                return number, "Pos - " .. object.Name,
+                    object, 3, false, "POS_SPAWN:" .. tostring(number)
+            end
+        end
+    end
+
     -- Decimal route checkpoints: Workspace.CP1_1.CheckPoints.AuraCP1_1
     -- Use the AuraCP BasePart directly; these parts may not have TouchInterest/ProximityPrompt.
     if object:IsA("BasePart") then
