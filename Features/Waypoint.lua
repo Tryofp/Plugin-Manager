@@ -649,6 +649,23 @@ local function parseCheckpoint(object)
         end
     end
 
+    -- Numbered Parts exported from Workspace.Checkpoints (e.g. Checkpoint1).
+    -- These may be non-collidable and have no TouchInterest/ProximityPrompt,
+    -- so recognize the exact folder/name structure instead of relying on touch objects.
+    if object:IsA("BasePart") then
+        local checkpointFolder = object.Parent
+        local checkpointNumber = checkpointFolder
+            and string.lower(checkpointFolder.Name) == "checkpoints"
+            and string.match(string.lower(object.Name), "^checkpoint(%d+)$")
+        if checkpointNumber and checkpointFolder.Parent == Workspace then
+            local number = tonumber(checkpointNumber)
+            if number and number >= 1 and number <= 500 then
+                return number, "Checkpoints - " .. object.Name,
+                    object, 3, false, "NAMED_CP:" .. tostring(number)
+            end
+        end
+    end
+
     -- Decimal route checkpoints: Workspace.CP1_1.CheckPoints.AuraCP1_1
     -- Use the AuraCP BasePart directly; these parts may not have TouchInterest/ProximityPrompt.
     if object:IsA("BasePart") then
@@ -1508,7 +1525,7 @@ function Feature.Scan()
                 if not cache[cacheKey] then
                     cache[cacheKey]={key=key,desc=desc,part=part,priority=priority,plain=plain==true,identity=identity}
                     if plain then queuePlainNumbering() end
-                    if part:FindFirstChild("TouchInterest") or plain or isZoneCheckpoint(part) then
+                    if part:FindFirstChild("TouchInterest") or plain or isZoneCheckpoint(part) or identity then
                         local lastTouch=0
                         connect(part.Touched,function(hit)
                             if not active or tick()-lastTouch<1 then return end
@@ -1598,7 +1615,7 @@ function Feature.Start()
                 if not cache[cacheKey] then
                     cache[cacheKey]={key=key,desc=desc,part=part,priority=priority,plain=plain==true,identity=identity}
                     if plain then queuePlainNumbering() end
-                    if part:FindFirstChild("TouchInterest") or plain or isZoneCheckpoint(part) then
+                    if part:FindFirstChild("TouchInterest") or plain or isZoneCheckpoint(part) or identity then
                         local lastTouch=0
                         connect(part.Touched,function(hit)
                             if not active or tick()-lastTouch<1 then return end
