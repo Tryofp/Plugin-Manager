@@ -53,6 +53,16 @@ local ok, result = pcall(function()
     -- Public changelog manifest: keep this history current before every stable release.
     local RELEASES = {
         {
+            Version = "1.4", Date = "02/01/2027", Title = "Waypoint Checkpoint Radar Compatibility",
+            Summary = "Radar Waypoint kini mendukung struktur checkpoint Workspace.Checkpoints.CheckpointN pada map yang sebelumnya tidak terdeteksi.",
+            Changes = {
+                {Id = "WaypointCheckpointsFolderRadar", FeatureId = "WaypointManager", Type = "FIX", Tab = "Gunung", Feature = "Waypoint Radar",
+                    Details = "Radar kini mengenali checkpoint bernama Checkpoint1 sampai Checkpoint500 di dalam Workspace.Checkpoints, termasuk objek yang tidak memiliki TouchInterest atau ProximityPrompt. Listener sentuhan juga mendukung struktur ini agar Auto-Save dapat mendeteksi checkpoint yang dikunjungi."},
+                {Id = "ReleaseVersionChangelog14", Type = "UPDATE", Tab = "Main", Feature = "Version & Changelog",
+                    Details = "Versi stabil dinaikkan ke V1.4 dan riwayat changelog diperbarui untuk kompatibilitas struktur checkpoint baru."}
+            }
+        },
+        {
             Version = "1.3", Date = "24/12/2026", Title = "Public Map Recovery & Metadata Fix",
             Summary = "Pemulihan katalog Public Map lama dan perbaikan pembacaan Last Update melalui Cloudflare Worker.",
             Changes = {
