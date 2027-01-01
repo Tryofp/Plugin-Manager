@@ -53,6 +53,16 @@ local ok, result = pcall(function()
     -- Public changelog manifest: keep this history current before every stable release.
     local RELEASES = {
         {
+            Version = "1.5", Date = "02/01/2027", Title = "Pos Spawn Checkpoint Radar Support",
+            Summary = "Radar Waypoint kini mengenali checkpoint berbasis SpawnLocation bernama SpawnPos<number> di dalam folder Workspace.Pos.",
+            Changes = {
+                {Id = "WaypointPosSpawnRadar", FeatureId = "WaypointManager", Type = "FIX", Tab = "Gunung", Feature = "Waypoint Radar",
+                    Details = "Radar kini mendeteksi SpawnLocation bernama SpawnPos1 sampai SpawnPos500 yang menjadi anak langsung Workspace.Pos. Deteksi tidak bergantung pada BillboardGui, TouchInterest, atau ProximityPrompt; nomor CP diambil dari angka pada nama SpawnPos dan listener sentuhan dipasang untuk Auto-Save."},
+                {Id = "ReleaseVersionChangelog15", Type = "UPDATE", Tab = "Main", Feature = "Version & Changelog",
+                    Details = "Versi stabil dinaikkan ke V1.5 dan changelog diperbarui untuk dukungan checkpoint SpawnLocation di folder Pos."}
+            }
+        },
+        {
             Version = "1.4", Date = "02/01/2027", Title = "Waypoint Checkpoint Radar Compatibility",
             Summary = "Radar Waypoint kini mendukung struktur checkpoint Workspace.Checkpoints.CheckpointN pada map yang sebelumnya tidak terdeteksi.",
             Changes = {
