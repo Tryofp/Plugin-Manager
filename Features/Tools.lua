@@ -384,6 +384,7 @@ local function inspectorSerialize(instance)
             data.Properties.Size={instance.Size.X,instance.Size.Y,instance.Size.Z}
             data.Properties.Anchored=instance.Anchored
             data.Properties.CanCollide=instance.CanCollide
+            data.Properties.CanTouch=instance.CanTouch
         elseif instance:IsA("Model") then
             data.Properties.PrimaryPart=instance.PrimaryPart and instance.PrimaryPart.Name or nil
         end
@@ -396,10 +397,10 @@ end
 
 Features.MobileInspector = {
     Name = "Mobile Click Inspector",
-    Description = "Tap objek di map untuk melihat nama, class, children, dan full path.",
+    Description = "Explorer Workspace bertingkat, pilih objek dari tree atau layar, dan tampilkan Highlight.",
     Start = function()
         if inspectorController then return true end
-        local self={Connections={},Selected=nil,Active=true}
+        local self={Connections={},Selected=nil,Active=true,Expanded={[InspectorWorkspace]=true}}
         inspectorController=self
         local gui=inspectorMake("ScreenGui",{Name="TryoMobileInspector",ResetOnSpawn=false,DisplayOrder=999990,ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
         local parent
@@ -409,30 +410,100 @@ Features.MobileInspector = {
         if not parentOK then gui.Parent=InspectorPlayer:WaitForChild("PlayerGui") end
         self.Gui=gui
 
-        local frame=inspectorMake("Frame",{Name="Panel",Size=UDim2.fromOffset(286,210),Position=UDim2.new(1,-298,0.5,-105),BackgroundColor3=Color3.fromRGB(30,39,58),BackgroundTransparency=0.16,BorderSizePixel=0,Active=true},gui)
+        local frame=inspectorMake("Frame",{Name="Panel",Size=UDim2.fromOffset(330,430),Position=UDim2.new(1,-342,0.5,-215),BackgroundColor3=Color3.fromRGB(25,33,49),BackgroundTransparency=0.08,BorderSizePixel=0,Active=true},gui)
         inspectorCorner(frame,10)
-        inspectorMake("UIStroke",{Color=Color3.fromRGB(110,145,190),Transparency=0.45},frame)
-        inspectorMake("UIGradient",{Color=ColorSequence.new(Color3.fromRGB(48,77,111),Color3.fromRGB(79,53,112)),Rotation=25},frame)
-        local top=inspectorMake("Frame",{Size=UDim2.new(1,0,0,34),BackgroundColor3=Color3.fromRGB(53,90,128),BackgroundTransparency=0.12,BorderSizePixel=0,Active=true},frame)
+        inspectorMake("UIStroke",{Color=Color3.fromRGB(110,145,190),Transparency=0.35},frame)
+        local top=inspectorMake("Frame",{Size=UDim2.new(1,0,0,34),BackgroundColor3=Color3.fromRGB(43,73,108),BorderSizePixel=0,Active=true},frame)
         inspectorCorner(top,9)
-        inspectorMake("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-74,1,0),Text="MOBILE INSPECTOR",TextColor3=Color3.fromRGB(245,248,255),Font=Enum.Font.GothamBold,TextSize=11,TextXAlignment=Enum.TextXAlignment.Left},top)
-        local close=inspectorMake("TextButton",{Size=UDim2.fromOffset(26,25),Position=UDim2.new(1,-31,0,4),Text="×",TextSize=18,Font=Enum.Font.GothamBold,TextColor3=Color3.new(1,1,1),BackgroundColor3=Color3.fromRGB(160,70,90),BorderSizePixel=0},top)
+        inspectorMake("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-75,1,0),Text="MOBILE INSPECTOR  /  WORKSPACE",TextColor3=Color3.fromRGB(245,248,255),Font=Enum.Font.GothamBold,TextSize=10,TextXAlignment=Enum.TextXAlignment.Left},top)
+        local close=inspectorMake("TextButton",{Size=UDim2.fromOffset(27,25),Position=UDim2.new(1,-31,0,4),Text="×",TextSize=18,Font=Enum.Font.GothamBold,TextColor3=Color3.new(1,1,1),BackgroundColor3=Color3.fromRGB(160,70,90),BorderSizePixel=0},top)
         inspectorCorner(close,6)
-        local status=inspectorMake("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,39),Size=UDim2.new(1,-20,0,18),Text="Tap objek di map untuk memilih",TextColor3=Color3.fromRGB(110,220,240),Font=Enum.Font.GothamMedium,TextSize=10,TextXAlignment=Enum.TextXAlignment.Left},frame)
-        local info=inspectorMake("TextLabel",{BackgroundColor3=Color3.fromRGB(18,24,37),BackgroundTransparency=0.18,Position=UDim2.fromOffset(9,61),Size=UDim2.new(1,-18,0,65),Text="Belum ada objek dipilih.",TextColor3=Color3.fromRGB(235,239,248),Font=Enum.Font.Gotham,TextSize=10,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top},frame)
+        local status=inspectorMake("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(9,37),Size=UDim2.new(1,-18,0,17),Text="Workspace • ketuk nama untuk memilih, panah untuk buka folder",TextColor3=Color3.fromRGB(110,220,240),Font=Enum.Font.Gotham,TextSize=8,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd},frame)
+        local search=inspectorMake("TextBox",{Position=UDim2.fromOffset(9,57),Size=UDim2.new(1,-18,0,27),BackgroundColor3=Color3.fromRGB(15,21,33),TextColor3=Color3.fromRGB(235,240,250),PlaceholderText="Cari nama di Workspace...",PlaceholderColor3=Color3.fromRGB(130,145,165),Text="",ClearTextOnFocus=false,Font=Enum.Font.Gotham,TextSize=10,BorderSizePixel=0},frame)
+        inspectorCorner(search,6)
+        local tree=inspectorMake("ScrollingFrame",{Position=UDim2.fromOffset(9,89),Size=UDim2.new(1,-18,0,190),BackgroundColor3=Color3.fromRGB(15,21,32),BackgroundTransparency=0.08,BorderSizePixel=0,ScrollBarThickness=5,CanvasSize=UDim2.new()},frame)
+        inspectorCorner(tree,6)
+        local treeLayout=inspectorMake("UIListLayout",{Padding=UDim.new(0,1),SortOrder=Enum.SortOrder.LayoutOrder},tree)
+        local info=inspectorMake("TextLabel",{BackgroundColor3=Color3.fromRGB(15,21,32),BackgroundTransparency=0.08,Position=UDim2.fromOffset(9,285),Size=UDim2.new(1,-18,0,64),Text="Belum ada objek dipilih.",TextColor3=Color3.fromRGB(235,239,248),Font=Enum.Font.Gotham,TextSize=9,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,BorderSizePixel=0},frame)
         inspectorCorner(info,6)
-        inspectorMake("UIPadding",{PaddingLeft=UDim.new(0,7),PaddingTop=UDim.new(0,6),PaddingRight=UDim.new(0,5)},info)
-        local path=inspectorMake("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,130),Size=UDim2.new(1,-20,0,32),Text="Path: -",TextColor3=Color3.fromRGB(125,240,190),Font=Enum.Font.Gotham,TextSize=9,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top},frame)
-
+        inspectorMake("UIPadding",{PaddingLeft=UDim.new(0,7),PaddingTop=UDim.new(0,5),PaddingRight=UDim.new(0,5)},info)
+        local path=inspectorMake("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,352),Size=UDim2.new(1,-20,0,27),Text="Path: -",TextColor3=Color3.fromRGB(125,240,190),Font=Enum.Font.Gotham,TextSize=8,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top},frame)
+        local function inspectorHighlight(instance)
+            if self.Highlight then self.Highlight:Destroy(); self.Highlight=nil end
+            if not instance then return end
+            local adornee=nil
+            if instance:IsA("BasePart") or instance:IsA("Model") then
+                adornee=instance
+            elseif instance:IsA("Folder") or instance:IsA("Workspace") then
+                adornee=instance:FindFirstChildWhichIsA("BasePart",true)
+                if not adornee then adornee=instance:FindFirstChildWhichIsA("Model",true) end
+            end
+            if adornee then
+                local h=Instance.new("Highlight")
+                h.Name="TryoInspectorSelection"
+                h.Adornee=adornee
+                h.FillColor=Color3.fromRGB(40,170,255)
+                h.FillTransparency=0.72
+                h.OutlineColor=Color3.fromRGB(100,220,255)
+                h.OutlineTransparency=0
+                h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+                h.Parent=InspectorWorkspace
+                self.Highlight=h
+            end
+        end
+        local function selectObject(instance, source)
+            if not instance or not instance.Parent and instance~=InspectorWorkspace then return end
+            self.Selected=instance
+            inspectorHighlight(instance)
+            local children={}
+            for _,child in ipairs(instance:GetChildren()) do
+                table.insert(children,child.Name.." ("..child.ClassName..")")
+            end
+            info.Text=string.format("Name: %s\nClass: %s\nChildren: %s",instance.Name,instance.ClassName,#children>0 and table.concat(children,", ") or "None")
+            path.Text="Path: "..inspectorPath(instance)
+            status.Text=(source or "Dipilih").." • "..instance.ClassName
+        end
+        local function refreshTree()
+            for _,child in ipairs(tree:GetChildren()) do
+                if child:IsA("Frame") then child:Destroy() end
+            end
+            local query=string.lower(search.Text or "")
+            local order=0
+            local function addNode(instance,depth)
+                if query~="" and not string.find(string.lower(instance.Name),query,1,true) then
+                    local hasMatch=false
+                    for _,desc in ipairs(instance:GetDescendants()) do
+                        if string.find(string.lower(desc.Name),query,1,true) then hasMatch=true; break end
+                    end
+                    if not hasMatch then return end
+                end
+                order=order+1
+                local row=inspectorMake("Frame",{Size=UDim2.new(1,-3,0,23),BackgroundColor3=(self.Selected==instance and Color3.fromRGB(42,82,119) or Color3.fromRGB(27,37,54)),BackgroundTransparency=0.12,BorderSizePixel=0,LayoutOrder=order},tree)
+                local children=instance:GetChildren()
+                local expandable=#children>0
+                local toggle=inspectorMake("TextButton",{Position=UDim2.fromOffset(depth*13+2,1),Size=UDim2.fromOffset(20,21),Text=expandable and (self.Expanded[instance] and "▾" or "▸") or " ",TextColor3=Color3.fromRGB(150,205,245),BackgroundTransparency=1,Font=Enum.Font.GothamBold,TextSize=12,BorderSizePixel=0},row)
+                local choose=inspectorMake("TextButton",{Position=UDim2.fromOffset(depth*13+22,1),Size=UDim2.new(1,-depth*13-25,1,-2),Text=instance.Name.."  ["..instance.ClassName.."]",TextColor3=Color3.fromRGB(225,235,248),BackgroundTransparency=1,Font=Enum.Font.Gotham,TextSize=9,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,BorderSizePixel=0},row)
+                toggle.Activated:Connect(function()
+                    if expandable then self.Expanded[instance]=not self.Expanded[instance]; refreshTree() end
+                end)
+                choose.Activated:Connect(function() selectObject(instance,"Tree") ; refreshTree() end)
+                if self.Expanded[instance] then
+                    table.sort(children,function(a,b) return string.lower(a.Name)<string.lower(b.Name) end)
+                    for _,child in ipairs(children) do addNode(child,depth+1) end
+                end
+            end
+            addNode(InspectorWorkspace,0)
+            tree.CanvasSize=UDim2.new(0,0,0,treeLayout.AbsoluteContentSize.Y+4)
+        end
         local function button(text,x,width,callback)
-            local b=inspectorMake("TextButton",{Position=UDim2.fromOffset(x,170),Size=UDim2.fromOffset(width,27),Text=text,TextColor3=Color3.fromRGB(245,248,255),Font=Enum.Font.GothamBold,TextSize=9,BackgroundColor3=Color3.fromRGB(75,91,132),BackgroundTransparency=0.08,BorderSizePixel=0},frame)
+            local b=inspectorMake("TextButton",{Position=UDim2.fromOffset(x,389),Size=UDim2.fromOffset(width,29),Text=text,TextColor3=Color3.fromRGB(245,248,255),Font=Enum.Font.GothamBold,TextSize=8,BackgroundColor3=Color3.fromRGB(65,86,125),BorderSizePixel=0},frame)
             inspectorCorner(b,6)
-            b.MouseButton1Click:Connect(callback)
+            b.Activated:Connect(callback)
         end
         button("COPY PATH",9,82,function()
             if not self.Selected then status.Text="Pilih objek dahulu."; return end
             if type(setclipboard)=="function" and pcall(setclipboard,inspectorPath(self.Selected)) then status.Text="Full path berhasil disalin."
-            else status.Text="Clipboard tidak tersedia di executor ini." end
+            else status.Text="Clipboard tidak tersedia." end
         end)
         button("EXPORT JSON",96,92,function()
             if not self.Selected then status.Text="Pilih objek dahulu."; return end
@@ -449,9 +520,11 @@ Features.MobileInspector = {
         end)
         button("CLEAR",194,82,function()
             self.Selected=nil
+            if self.Highlight then self.Highlight:Destroy(); self.Highlight=nil end
             info.Text="Belum ada objek dipilih."
             path.Text="Path: -"
             status.Text="Pilihan dibersihkan."
+            refreshTree()
         end)
 
         local dragging,dragInput,dragStart,startPos=false,nil,nil,nil
@@ -486,18 +559,22 @@ Features.MobileInspector = {
             params.FilterType=Enum.RaycastFilterType.Exclude
             if InspectorPlayer.Character then params.FilterDescendantsInstances={InspectorPlayer.Character} end
             local result=InspectorWorkspace:Raycast(ray.Origin,ray.Direction*500,params)
-            if not result or not result.Instance then return end
-            local selected=result.Instance
-            self.Selected=selected
-            local children={}
-            for _,child in ipairs(selected:GetChildren()) do table.insert(children,child.Name.." ("..child.ClassName..")") end
-            info.Text=string.format("Name: %s\nClass: %s\nChildren: %s",selected.Name,selected.ClassName,#children>0 and table.concat(children,", ") or "None")
-            path.Text="Path: "..inspectorPath(selected)
-            status.Text="Objek terpilih. Siap copy atau export."
+            if result and result.Instance then
+                local selected=result.Instance
+                selectObject(selected,"Tap layar")
+                local parentNode=selected.Parent
+                while parentNode and parentNode~=InspectorWorkspace do
+                    self.Expanded[parentNode]=true
+                    parentNode=parentNode.Parent
+                end
+                refreshTree()
+            end
         end))
-        close.MouseButton1Click:Connect(function()
+        table.insert(self.Connections,search:GetPropertyChangedSignal("Text"):Connect(refreshTree))
+        close.Activated:Connect(function()
             if inspectorController then Features.MobileInspector.Stop() end
         end)
+        refreshTree()
         return true
     end,
     Stop = function()
@@ -506,6 +583,7 @@ Features.MobileInspector = {
         self.Active=false
         for _,connection in ipairs(self.Connections) do pcall(function() connection:Disconnect() end) end
         pcall(function() game:GetService("ContextActionService"):UnbindAction("TryoInspectorDrag_"..tostring(InspectorPlayer.UserId)) end)
+        if self.Highlight then pcall(function() self.Highlight:Destroy() end) end
         if self.Gui then self.Gui:Destroy() end
         inspectorController=nil
     end
