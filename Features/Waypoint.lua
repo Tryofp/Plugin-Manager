@@ -702,6 +702,35 @@ local function parseCheckpoint(object)
         end
     end
 
+    -- GerbangLangit CP models: Workspace.GerbangLangit.CP<number>.
+    -- Resolve the actual touch-trigger BasePart inside each CP model rather than
+    -- falling back to nearby mascot/NPC parts or the model's arbitrary first part.
+    if object:IsA("Model") then
+        local routeFolder = object.Parent
+        local cpNumber = routeFolder and string.lower(routeFolder.Name) == "gerbanglangit"
+            and string.match(string.lower(object.Name), "^cp(%d+)$")
+        if cpNumber and routeFolder.Parent == Workspace then
+            local number = tonumber(cpNumber)
+            if number and number >= 1 and number <= 500 then
+                local triggerPart = nil
+                for _, descendant in ipairs(object:GetDescendants()) do
+                    if descendant:IsA("BasePart") then
+                        local touch = descendant:FindFirstChild("TouchInterest")
+                            or descendant:FindFirstChildOfClass("TouchTransmitter")
+                        if touch then
+                            triggerPart = descendant
+                            break
+                        end
+                    end
+                end
+                if triggerPart then
+                    return number, "GerbangLangit - " .. object.Name,
+                        triggerPart, 4, false, "GERBANG_CP:" .. tostring(number)
+                end
+            end
+        end
+    end
+
     local parent = object.Parent
     local lowerName = string.lower(object.Name)
     local lowerParent = string.lower(parent and parent.Name or "")
