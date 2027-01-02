@@ -53,6 +53,16 @@ local ok, result = pcall(function()
     -- Public changelog manifest: keep this history current before every stable release.
     local RELEASES = {
         {
+            Version = "1.7", Date = "02/01/2027", Title = "Tasogare Pijakan Checkpoint Support",
+            Summary = "Waypoint Radar mengenali model CP bernomor di Workspace.Checkpoints yang menggunakan BasePart Pijakan tanpa TouchInterest.",
+            Changes = {
+                {Id = "WaypointPijakanCheckpointRadar", FeatureId = "WaypointManager", Type = "FIX", Tab = "Gunung", Feature = "Waypoint Radar",
+                    Details = "Mendukung struktur Workspace.Checkpoints.CP<number>.Pijakan, termasuk nama CP dengan nol di depan seperti CP01. Radar mengambil posisi dari BasePart Pijakan walaupun CanTouch=false dan tidak ada TouchInterest atau ProximityPrompt."},
+                {Id = "ReleaseVersionChangelog17", Type = "UPDATE", Tab = "Main", Feature = "Version & Changelog",
+                    Details = "Versi stabil dinaikkan ke V1.7 dan changelog diperbarui untuk struktur checkpoint Pijakan."}
+            }
+        },
+        {
             Version = "1.6", Date = "02/01/2027", Title = "GerbangLangit CP Precision & Mobile Explorer",
             Summary = "Waypoint Radar mengunci posisi trigger CP GerbangLangit yang sebenarnya, dan Mobile Inspector mendapatkan Explorer Workspace bertingkat dengan Highlight.",
             Changes = {
