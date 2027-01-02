@@ -666,6 +666,24 @@ local function parseCheckpoint(object)
         end
     end
 
+    -- Tasogare-style checkpoint models: Workspace.Checkpoints.CP<number>.Pijakan.
+    -- Pijakan parts can have CanTouch=false and no TouchInterest; use their
+    -- actual position as the checkpoint target instead of requiring touch metadata.
+    if object:IsA("Model") then
+        local checkpointFolder = object.Parent
+        local cpNumber = checkpointFolder and string.lower(checkpointFolder.Name) == "checkpoints"
+            and checkpointFolder.Parent == Workspace
+            and string.match(string.lower(object.Name), "^cp0*(%d+)$")
+        if cpNumber then
+            local number = tonumber(cpNumber)
+            local pijakan = object:FindFirstChild("Pijakan")
+            if number and number >= 1 and number <= 500 and pijakan and pijakan:IsA("BasePart") then
+                return number, "Checkpoints - " .. object.Name,
+                    pijakan, 3, false, "PIJAKAN_CP:" .. tostring(number)
+            end
+        end
+    end
+
     -- Pos-folder spawn checkpoints: Workspace.Pos.SpawnPos<number>.
     -- These are SpawnLocation instances and may not contain touch/prompt children.
     -- Restrict matching to direct children of the exact Pos folder to avoid
